@@ -2,6 +2,11 @@
 
 This repository contains a **Snakemake**-based pipeline for genome binning and phylogenomic analysis, with a focus on intracellular parasites and other reduced-genome organisms. The pipeline is designed for Linux environments.
 
+## Abstract
+This tool is designed to collect new phylogenetic information about intercellular parasites, like microsporidia. Our goal was to create an instrument which could check a new sequence data in potential hosts genomes.
+
+In `main` branch you can get original pipeline and in `phylogeny_clarification` branch modified tool, that you could need to clarify your parasite taxonomy using representers from different supergroups to avoid long branch attraction.
+
 ## Content
 
 - [Pipeline Overview](#pipeline-overview)
@@ -52,6 +57,11 @@ Uses the `BUSCO_phylogenomics.py` script and provided collection of microsporidi
 1. Clone this repository to your local machine:
 ```bash
 git clone git@github.com:venikkus/microsporidia_screening.git
+cd microsporidia_screening
+```
+or 
+```bash
+git clone https://github.com/venikkus/microsporidia_screening.git
 cd microsporidia_screening
 ```
 
@@ -181,6 +191,18 @@ snakemake -s snakefile_phylo --cores 4 --config busco_input=data_for_tree
 ```
 
 If your process was accidentaly or purposely killed and marker folders was created, but not the required files, please delete marker folders and rerun.
+
+## Plylogeny clarification
+
+### Install
+
+1. Clone this repository to your local machine:
+```bash
+git clone -b phylogeny_clarification git@github.com:venikkus/microsporidia_screening.git
+cd microsporidia_screening
+```
+
+2. Continue installation and running using main pipeline instruction.
 
 ## Contact
 
