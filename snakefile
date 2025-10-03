@@ -4,6 +4,7 @@ import scripts.utils as utils
 
 SAMPLE_ID = config["id"]
 ASSEMBLY_NAME = config.get("assembly", f"{SAMPLE_ID}_genomic")
+BUSCO_LIB = config.get("busco_lib", "eukaryota_odb12")
 
 rule all:
     input:
@@ -11,10 +12,7 @@ rule all:
         f"alignment/{SAMPLE_ID}_abundance.tsv",
         f"maxbin_output/{SAMPLE_ID}/{SAMPLE_ID}.summary",
         f"busco_output/{SAMPLE_ID}/done",
-        f"busco_output/{SAMPLE_ID}/done_microsporidia",
-        f"busco_output/{SAMPLE_ID}/best_fungi_bin.txt",
-        f"busco_output/{SAMPLE_ID}/copied_all_fungi_bins.ok"
-
+        f"busco_output/{SAMPLE_ID}/all_buscos_copied.ok"
 rule download_genome:
     output:
         fasta = "input_reads/{id}.fna",
@@ -42,7 +40,9 @@ rule maxbin:
         abund = "alignment/{id}_abundance.tsv"
     output:
         summary = "maxbin_output/{id}/{id}.summary"
-    threads: 4
+    threads: 8
+    resources:
+        mem_mb=32000
     shell:
         """
         mkdir -p maxbin_output/{wildcards.id}
@@ -55,36 +55,22 @@ rule busco_all_bins:
     output:
         touch("busco_output/{id}/done")
     params:
-        lineage = "busco/fungi_odb10"
-    threads: 4
+        lineage = lambda wildcards: f"busco/{BUSCO_LIB}"
+    threads: 16
+    resources:
+        mem_mb=64000
     script:
         "scripts/busco_all_bins.py"
 
-rule busco_microsporidia_bins:
+rule collect_busco_results:
     input:
-        summary = "maxbin_output/{id}/{id}.summary",
-        fungi = "busco_output/{id}/done"
+        "busco_output/{id}/done"
     output:
-        touch("busco_output/{id}/done_microsporidia")
-    params:
-        lineage = "busco/microsporidia_odb10"
-    threads: 4
-    script:
-        "scripts/busco_microsporidia_bins.py"
-
-rule best_bin_fungi:
-    input:
-        done = "busco_output/{id}/done",
-        summaries = lambda wildcards: glob.glob(f"busco_output/{wildcards.id}/run_*/short_summary.*.txt")
-    output:
-        "busco_output/{id}/best_fungi_bin.txt"
-    script:
-        "scripts/best_bin_fungi.py"
-
-rule copy_single_copy_buscos_fungi:
-    input:
-        best_bins = "busco_output/{id}/best_fungi_bin.txt"
-    output:
-        touch("busco_output/{id}/copied_all_fungi_bins.ok")
-    script:
-        "scripts/copy_single_copy_buscos_fungi.py"
+        touch("busco_output/{id}/all_buscos_copied.ok")
+    shell:
+        """
+        mkdir -p busco_output/{wildcards.id}/all_buscos
+        for f in busco_output/{wildcards.id}/run_*/short_summary.*.txt; do
+            cp "$f" busco_output/{wildcards.id}/all_buscos/
+        done
+        """
